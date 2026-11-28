@@ -1,0 +1,34 @@
+# Self-hosting with Docker Compose on your own machine or VPS.
+# For CitadelHosts, use citadelhosts-compose.yml instead (see README).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: wishlist
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-wishlist}
+      POSTGRES_DB: wishlist
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wishlist"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build: .
+    ports:
+      - "${PORT:-8080}:8000"
+    environment:
+      DB_HOST: db
+      DB_USER: wishlist
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-wishlist}
+      DB_NAME: wishlist
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:

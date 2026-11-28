@@ -1,0 +1,27 @@
+# Paste into CitadelHosts: Apps → Create Application → Import from docker-compose.yml.
+# Push the christmas-wishlist image to your registry first (see README).
+#
+# At deploy time you'll be asked for two values: enter the SAME password for both.
+name: christmas-wishlist
+services:
+  app:
+    image: christmas-wishlist:latest
+    ports:
+      - "8000"
+    depends_on: [db]
+    environment:
+      DB_HOST: "{CONTAINER_NAME=db}"
+      DB_PORT: "5432"
+      DB_USER: wishlist
+      DB_NAME: wishlist
+      DB_PASSWORD: "{USER}"
+  db:
+    image: docker.io/library/postgres:16
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: wishlist
+      POSTGRES_USER: wishlist
+      POSTGRES_PASSWORD: "{USER}"
+volumes:
+  pgdata:
