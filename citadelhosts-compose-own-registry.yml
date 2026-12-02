@@ -1,0 +1,31 @@
+# CitadelHosts — uses YOUR OWN published image from the CitadelHosts Smart Image
+# Registry. Use this only if you want to build and publish your own variant of
+# the app (via the GitHub Actions workflow or the Docker CLI) instead of the
+# default ghcr.io image. See the README's "Own published variant" section.
+#
+# Paste into CitadelHosts: Apps → Create Application → Import from docker-compose.yml.
+#
+# At deploy time you'll be asked for two values: enter the SAME password for both.
+name: christmas-wishlist
+services:
+  app:
+    image: christmas-wishlist:latest
+    ports:
+      - "8000"
+    depends_on: [db]
+    environment:
+      DB_HOST: "{CONTAINER_NAME=db}"
+      DB_PORT: "5432"
+      DB_USER: wishlist
+      DB_NAME: wishlist
+      DB_PASSWORD: "{USER}"
+  db:
+    image: docker.io/library/postgres:16
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: wishlist
+      POSTGRES_USER: wishlist
+      POSTGRES_PASSWORD: "{USER}"
+volumes:
+  pgdata:

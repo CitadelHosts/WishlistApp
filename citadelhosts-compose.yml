@@ -1,11 +1,16 @@
-# Paste into CitadelHosts: Apps → Create Application → Import from docker-compose.yml.
-# Push the christmas-wishlist image to your registry first (see README).
+# CitadelHosts — uses the prebuilt image published to GitHub Container Registry.
+# This is the default CitadelHosts file: it requires NO local build, just paste
+# it into Apps → Create Application → Import from docker-compose.yml.
+#
+# Needs the upstream project to have published ghcr.io/citadelhosts/wishlistapp
+# (this repo's GitHub Actions workflow does that on every push to main). If you
+# want to run your own build instead, use citadelhosts-compose-own-registry.yml.
 #
 # At deploy time you'll be asked for two values: enter the SAME password for both.
 name: christmas-wishlist
 services:
   app:
-    image: christmas-wishlist:latest
+    image: ghcr.io/citadelhosts/wishlistapp:latest
     ports:
       - "8000"
     depends_on: [db]

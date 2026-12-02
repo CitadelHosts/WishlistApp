@@ -1,4 +1,5 @@
 # Self-hosting with Docker Compose on your own machine or VPS.
+# Defaults to the prebuilt ghcr.io image so no local build is required.
 # For CitadelHosts, use citadelhosts-compose.yml instead (see README).
 services:
   db:
@@ -17,6 +18,9 @@ services:
     restart: unless-stopped
 
   app:
+    # Published image (default — no build needed). `build:` lets you build this
+    # same tag locally with `docker compose build` to run your own variant.
+    image: ${APP_IMAGE:-ghcr.io/citadelhosts/wishlistapp:latest}
     build: .
     ports:
       - "${PORT:-8080}:8000"

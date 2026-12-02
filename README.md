@@ -47,17 +47,39 @@ The database connection is set with `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWOR
 (or a single `DATABASE_URL`, which takes precedence). On startup the app waits up to 90 seconds
 (`DB_WAIT_SECONDS`) for the database to accept connections, then creates its tables.
 
+### Published images
+
+The GitHub Actions workflow (`.github/workflows/deploy.yml`) publishes the image on every push to `main`:
+
+- **`ghcr.io/citadelhosts/wishlistapp:latest`** — the default, published on every push with no setup.
+  This is what the compose files reference, so most people never build the app themselves.
+- **Your CitadelHosts registry** (`christmas-wishlist:latest`) — optional. Only published when the
+  two `REGISTRY_*` secrets are configured; see the CitadelHosts section below.
+
+You can always build your own variant from the `Dockerfile` and point the compose files at it.
+
 ### CitadelHosts
 
-CitadelHosts runs prebuilt images from your Smart Image Registry, so you build and push first,
-then import `citadelhosts-compose.yml`.
+CitadelHosts runs prebuilt images, so you don't build anything locally — you just import a compose file.
+There are two image sources to choose from.
 
-**1. Build and push the image.** Either:
+**Option A — use the published ghcr.io image (default, recommended).**
+Open Apps → Create Application → Import from docker-compose.yml, paste `citadelhosts-compose.yml`,
+click Parse & preview, then Create. It uses `ghcr.io/citadelhosts/wishlistapp:latest`, which is kept
+up to date automatically — no build, no push, no secrets.
+
+**Option B — use your own published variant.**
+If you want to run a custom build, publish it to your CitadelHosts Smart Image Registry first, then
+import `citadelhosts-compose-own-registry.yml` (identical except the image is `christmas-wishlist:latest`).
+The registry resolves your space from the credentials, so the image needs no namespace prefix.
+
+Publish your variant either way:
 
 - **GitHub Actions (automatic):** push this project to a GitHub repo and add two repository secrets:
   `REGISTRY_USERNAME` (your CitadelHosts username) and `REGISTRY_PASSWORD` (an API token `cht_...`
-  with read + write scope, from Dashboard → Profile → API Keys).
-  `.github/workflows/deploy.yml` builds and pushes `christmas-wishlist:latest` on every push to `main`.
+  with read + write scope, from Dashboard → Profile → API Keys). When those secrets exist,
+  `.github/workflows/deploy.yml` additionally builds and pushes `christmas-wishlist:latest` to
+  CitadelHosts on every push to `main`. Without them, only the ghcr.io image is published.
 - **Docker CLI (manual)**, from the project folder:
 
   ```bash
@@ -68,28 +90,36 @@ then import `citadelhosts-compose.yml`.
 
   For `docker login`, use your username and an API token as the password.
 
-**2. Create the application.** Open Apps → Create Application → Import from docker-compose.yml,
-paste `citadelhosts-compose.yml`, click Parse & preview, then Create.
+**Then, for either option:**
 
-**3. Deploy it** to your Territory. You'll be asked for two values: `DB_PASSWORD` and
+**Deploy it** to your Territory. You'll be asked for two values: `DB_PASSWORD` and
 `POSTGRES_PASSWORD`. **Enter the same password for both.** Pick a strong one; you won't need to type it again.
 
-**4. Open the Access Link** and create the admin account. Invite links use the address you're viewing
+**Open the Access Link** and create the admin account. Invite links use the address you're viewing
 the app at, so copy them from the Access Link (or your custom domain if you add one).
 Leave CitadelHosts' "Require Authentication" toggle **off**, or your family won't be able to open invite links.
 
-Notes on the CitadelHosts compose file:
+Notes on the CitadelHosts compose files:
 
 - Containers in one app share a network, so the app reaches Postgres at `{CONTAINER_NAME=db}` (localhost), not `db`.
 - Only the app's port is published. Postgres has no `ports:` entry, so it isn't exposed.
 - Database data lives in the `pgdata` named volume.
-- To update: push a new image, then redeploy/restart the app in CitadelHosts.
+- To update: for the ghcr.io image a new `latest` is published on each upstream push, so just
+  redeploy/restart the app in CitadelHosts; for your own registry, push a new image first, then redeploy.
 
 ### Your own server (Docker Compose)
 
+This defaults to the published `ghcr.io/citadelhosts/wishlistapp:latest` image, so no local build is needed:
+
 ```bash
 cp .env.example .env   # then edit POSTGRES_PASSWORD
-docker compose up -d --build
+docker compose up -d
+```
+
+To run your own build instead of the published image:
+
+```bash
+APP_IMAGE=christmas-wishlist:local docker compose up -d --build
 ```
 
 Open http://localhost:8080 and create the admin account. Put it behind HTTPS (e.g. Caddy or a
